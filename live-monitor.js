@@ -24,6 +24,12 @@ let latestRfSample = null;
 let rfSensorConnected = false;
 let recentAcousticPredictions = [];
 
+function hasFreshRfSample() {
+  if (!rfSensorConnected || !latestRfSample?.timestamp) return false;
+  const ageMs = Date.now() - Date.parse(latestRfSample.timestamp);
+  return ageMs >= 0 && ageMs <= 5000;
+}
+
 fetch(MODEL_URL).then(r => {
   if (!r.ok) throw new Error('Could not load baseline model');
   return r.json();
@@ -233,6 +239,7 @@ async function startMonitoring() {
   els.sampleRate.textContent = '22050 Hz';
   els.icon.textContent = '■';
   els.buttonText.textContent = 'Stop monitoring';
+  const rfFresh = hasFreshRfSample();
   els.resultText.textContent = rfFresh ? 'Analyzing all sensors' : 'No — RF sensor required';
   els.resultText.className = '';
   els.resultDetail.textContent = rfFresh
