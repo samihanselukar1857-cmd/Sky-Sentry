@@ -19,7 +19,8 @@
         <div class="panel-top"><div><p class="panel-kicker">01 / SOUND</p><h2>Acoustic signal</h2></div><span id="acousticState" class="state-pill"><i></i> Waiting</span></div>
         <p class="panel-copy">Live microphone activity and acoustic model score</p>
         <div class="wave-wrap"><canvas id="waveform" width="720" height="180" aria-label="Live microphone waveform"></canvas><div class="wave-label">LIVE WAVEFORM <span id="sampleRate">-- Hz</span></div></div>
-        <div class="reading-row"><div class="reading-main"><strong id="acousticProbability">--%</strong><span>Acoustic score</span></div><div class="reading"><span>RMS</span><strong id="rms">--</strong></div><div class="reading"><span>ZCR</span><strong id="zcr">--</strong></div><div class="reading"><span>Windows</span><strong id="windows">0</strong></div></div>
+        <div class="reading-row"><div class="reading-main"><strong id="acousticProbability">--%</strong><span>Acoustic score</span></div><div class="reading"><span>RMS</span><strong id="rms">--</strong></div><div class="reading"><span>ZCR</span><strong id="zcr">--</strong></div><div class="reading"><span>Windows</span><strong id="windows">0        const acousticProbability =
+          usableWindow ? predict(features) : 0;</strong></div></div>
         <div class="meter"><span id="acousticMeter"></span></div>
       </article>
 

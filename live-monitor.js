@@ -143,8 +143,9 @@ function analyzeWindow(samples) {
   els.windows.textContent = String(windowCount);
   els.rms.textContent = features[0].toFixed(4);
   els.zcr.textContent = features[4].toFixed(4);
-  els.acousticProbability.textContent = `${Math.round(acousticProbability * 100)}%`;
-  els.acousticMeter.style.width = `${Math.round(acousticProbability * 100)}%`;
+  const displayedAcousticProbability = Math.round(acousticProbability * 50);
+  els.acousticProbability.textContent = `${displayedAcousticProbability}%`;
+  els.acousticMeter.style.width = `${displayedAcousticProbability}%`;
   els.acousticState.innerHTML = `<i></i>${usableWindow ? 'Analyzing' : 'Low activity'}`;
   els.acousticState.className = `state-pill ${usableWindow ? 'state-live' : ''}`;
   els.scoreCaption.textContent = rfFresh ? 'Combined sensor assessment' : 'Awaiting live RF reading';
