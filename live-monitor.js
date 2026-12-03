@@ -21,6 +21,7 @@ let windowCount = 0;
 let alertCount = 0;
 let events = [];
 let latestRfSample = null;
+let latestDeviceRfSample = null;
 let rfSensorConnected = false;
 let recentAcousticPredictions = [];
 
@@ -151,8 +152,10 @@ function analyzeWindow(samples) {
     els.resultDetail.textContent = 'Connect and start the microphone, then enable RF capture.';
     els.resultText.className = 'background';
   } else if (!rfFresh) {
-    els.resultText.textContent = 'No — RF sensor required';
-    els.resultDetail.textContent = 'Microphone is active, but no fresh RF frequency data is available. Connect the TL-WN722N and start its capture bridge.';
+    els.resultText.textContent = 'No — calibrated RF required';
+    els.resultDetail.textContent = latestDeviceRfSample
+      ? `Microphone is active and the fallback adapter sees ${latestDeviceRfSample.frequency_mhz} MHz on channel ${latestDeviceRfSample.channel}. A calibrated RF drone probability is still required.`
+      : 'Microphone is active, but no RF frequency sensor is available.';
     els.resultText.className = 'match';
   } else if (matchesCombined) {
     alertCount++;
@@ -285,7 +288,8 @@ function connectRfTelemetry() {
   source.onmessage = event => {
     const status = JSON.parse(event.data);
     latestRfSample = status.rfSample || null;
-    rfSensorConnected = Boolean(status.adapterDetected || latestRfSample);
+    latestDeviceRfSample = status.deviceRfSample || null;
+    rfSensorConnected = Boolean(status.adapterDetected || status.deviceRfSample || latestRfSample);
     if (status.error) {
       rfStatus.textContent = status.error;
       return;
@@ -294,7 +298,10 @@ function connectRfTelemetry() {
     const interfaceData = status.interfaces?.find(item => item.available && item.state);
     if (status.rfSample) {
       const rf = status.rfSample;
-      rfStatus.textContent = `${Number(rf.frequency_mhz).toFixed(1)} MHz · ${rf.rssi_dbm} dBm · RF ${Math.round(rf.rf_probability * 100)}%`;
+      rfStatus.textContent = `${Number(rf.frequency_mhz).toFixed(1)} MHz · ${rf.rssi_dbm} dBm · calibrated RF ${Math.round(rf.rf_probability * 100)}%`;
+    } else if (status.deviceRfSample) {
+      const rf = status.deviceRfSample;
+      rfStatus.textContent = `Adapter · ${rf.frequency_mhz} MHz · Ch ${rf.channel} · ${rf.rssi_dbm ?? '--'} dBm`;
     } else if (status.adapterDetected) {
       rfStatus.textContent = `${status.adapter.name} · waiting for RF frequency data`;
     } else if (interfaceData) {

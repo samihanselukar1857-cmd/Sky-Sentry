@@ -59,6 +59,35 @@ async function readWifiInterfaces() {
   }
 }
 
+function buildDeviceRfSample(interfaces) {
+  const iface = interfaces.find(item => item.available && item.state?.toLowerCase() === 'connected');
+  if (!iface || iface.frequency_mhz == null) return null;
+  return {
+    timestamp: new Date().toISOString(),
+    source: iface.description || iface.name || 'Windows Wi-Fi adapter',
+    ssid: iface.ssid,
+    bssid: iface.bssid,
+    frequency_mhz: iface.frequency_mhz,
+    channel: iface.channel,
+    band: iface.band,
+    rssi_dbm: iface.rssiDbm,
+    signalPercent: iface.signalPercent,
+  };
+}
+
+function channelTo2_4GHzMhz(channel) {
+  if (channel >= 1 && channel <= 13) return 2412 + (channel - 1) * 5;
+  if (channel === 14) return 2484;
+  return null;
+}
+
+function channelTo5GHzMhz(channel) {
+  if (channel >= 36 && channel <= 64) return 5000 + channel * 5;
+  if (channel >= 100 && channel <= 144) return 5000 + channel * 5;
+  if (channel >= 149 && channel <= 177) return 5000 + channel * 5;
+  return null;
+}
+
 function parseWlanInterfaces(output) {
   const blocks = output.split(/\r?\n\r?\n/).filter(block => block.trim());
   if (!blocks.length) return [];
@@ -70,6 +99,11 @@ function parseWlanInterfaces(output) {
     };
     const rssi = value('Signal')?.match(/(-?\d+)/)?.[1];
     const channel = value('Channel');
+    const channelNumber = channel ? Number(channel) : null;
+    const band = value('Band') || '';
+    const frequencyMhz = channelNumber
+      ? (band.includes('5') ? channelTo5GHzMhz(channelNumber) : channelTo2_4GHzMhz(channelNumber))
+      : null;
     return {
       name: value('Name'),
       description: value('Description'),
@@ -77,7 +111,8 @@ function parseWlanInterfaces(output) {
       ssid: value('SSID'),
       bssid: value('BSSID'),
       band: value('Band'),
-      channel: channel ? Number(channel) : null,
+      channel: channelNumber,
+      frequency_mhz: frequencyMhz,
       signalPercent: rssi ? Number(rssi) : null,
       rssiDbm: value('Rssi') ? Number(value('Rssi').match(/-?\d+/)?.[0]) : null,
       available: true,
@@ -147,6 +182,7 @@ const server = http.createServer((req, res) => {
         spectrumCapture: false,
         packetCapture: false,
         rfSample: latestRfSample,
+        deviceRfSample: buildDeviceRfSample(interfaces),
         mode: tlwn ? 'adapter detected; packet/spectrum mode not initialized' : 'TL-WN722N not detected',
       }));
     }).catch(error => {
@@ -162,7 +198,7 @@ const server = http.createServer((req, res) => {
       try {
         const [devices, interfaces] = await Promise.all([discoverDevices(), readWifiInterfaces()]);
         const tlwn = devices.find(d => /TL-WN722N|TP-Link/i.test(d.name || ''));
-        res.write(`data: ${JSON.stringify({ timestamp: new Date().toISOString(), adapterDetected: Boolean(tlwn), adapter: tlwn || null, interfaces, rfSample: latestRfSample })}\n\n`);
+        res.write(`data: ${JSON.stringify({ timestamp: new Date().toISOString(), adapterDetected: Boolean(tlwn), adapter: tlwn || null, interfaces, rfSample: latestRfSample, deviceRfSample: buildDeviceRfSample(interfaces) })}\n\n`);
       } catch (error) {
         res.write(`data: ${JSON.stringify({ error: error.message })}\n\n`);
       }
