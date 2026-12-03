@@ -10,7 +10,14 @@
 <body>
   <main>
     <header class="topbar">
-      <div class="brand"><span class="brand-mark" aria-hidden="true">S</span><div><p class="eyebrow">LIVE SENSOR MONITOR</p><h1>SkySentry</h1></div></div>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <div class="brand-copy">
+          <p class="eyebrow">LIVE SENSOR MONITOR</p>
+          <h1>SkySentry</h1>
+          <button id="toggleButton" type="button"><span id="buttonIcon">▶</span><span id="buttonText">Start monitoring</span></button>
+        </div>
+      </div>
       <div id="systemStatus" class="status status-offline"><span></span><strong>Offline</strong></div>
     </header>
 
@@ -19,8 +26,7 @@
         <div class="panel-top"><div><p class="panel-kicker">01 / SOUND</p><h2>Acoustic signal</h2></div><span id="acousticState" class="state-pill"><i></i> Waiting</span></div>
         <p class="panel-copy">Live microphone activity and acoustic model score</p>
         <div class="wave-wrap"><canvas id="waveform" width="720" height="180" aria-label="Live microphone waveform"></canvas><div class="wave-label">LIVE WAVEFORM <span id="sampleRate">-- Hz</span></div></div>
-        <div class="reading-row"><div class="reading-main"><strong id="acousticProbability">--%</strong><span>Acoustic score</span></div><div class="reading"><span>RMS</span><strong id="rms">--</strong></div><div class="reading"><span>ZCR</span><strong id="zcr">--</strong></div><div class="reading"><span>Windows</span><strong id="windows">0        const acousticProbability =
-          usableWindow ? predict(features) : 0;</strong></div></div>
+        <div class="reading-row"><div class="reading-main"><strong id="acousticProbability">--%</strong><span>Acoustic score</span></div><div class="reading"><span>RMS</span><strong id="rms">--</strong></div><div class="reading"><span>ZCR</span><strong id="zcr">--</strong></div><div class="reading"><span>Windows</span><strong id="windows">0</strong></div></div>
         <div class="meter"><span id="acousticMeter"></span></div>
       </article>
 
@@ -35,7 +41,7 @@
     </section>
 
     <section class="prediction-card" aria-label="Drone prediction">
-      <div class="prediction-copy"><p class="panel-kicker">LIVE ASSESSMENT</p><h2>Drone activity</h2><p id="resultText" class="prediction-result">Ready to monitor</p><p id="resultDetail" class="prediction-detail">Start monitoring to see the latest assessment.</p><button id="toggleButton" type="button"><span id="buttonIcon">▶</span><span id="buttonText">Start monitoring</span></button></div>
+      <div class="prediction-copy"><p class="panel-kicker">LIVE ASSESSMENT</p><h2>Drone activity</h2><p id="resultText" class="prediction-result">Ready to monitor</p><p id="resultDetail" class="prediction-detail">Start monitoring to see the latest assessment.</p></div>
       <div class="prediction-score"><div class="gauge-ring"><div class="gauge-center"><span id="probability">--%</span><small>ACTIVITY SCORE</small></div></div><span id="scoreCaption" class="score-caption">Activity assessment</span></div>
     </section>
 

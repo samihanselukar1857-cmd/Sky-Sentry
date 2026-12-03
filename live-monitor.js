@@ -196,9 +196,9 @@ function drawWaveform(analyser) {
   function frame() {
     if (!active) return;
     analyser.getByteTimeDomainData(data);
-    ctx.fillStyle = '#fbfcfd';
+    ctx.fillStyle = '#0b1526';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = '#267ca5';
+    ctx.strokeStyle = '#54d8e8';
     ctx.lineWidth = 2;
     ctx.beginPath();
     const step = canvas.width / data.length;
@@ -263,6 +263,14 @@ function stopMonitoring() {
   els.resultText.textContent = 'Monitoring stopped';
   els.resultText.className = '';
   els.resultDetail.textContent = 'Monitoring session ended.';
+  els.rfFrequency.innerHTML = '--<small> MHz</small>';
+  els.rfRssi.innerHTML = '--<small> dBm</small>';
+  els.rfChannel.textContent = '--';
+  els.rfProbability.textContent = '--%';
+  els.rfMeter.style.width = '0%';
+  els.rfState.innerHTML = '<i></i>Stopped';
+  els.rfState.className = 'state-pill state-warn';
+  document.querySelector('#rfStatus').textContent = 'RF sensor stopped';
 }
 
 els.toggle.addEventListener('click', async () => {
@@ -284,6 +292,17 @@ function connectRfTelemetry() {
 
   source.onmessage = event => {
     const status = JSON.parse(event.data);
+    if (!active) {
+      els.rfFrequency.innerHTML = '--<small> MHz</small>';
+      els.rfRssi.innerHTML = '--<small> dBm</small>';
+      els.rfChannel.textContent = '--';
+      els.rfProbability.textContent = '--%';
+      els.rfMeter.style.width = '0%';
+      els.rfState.innerHTML = '<i></i>Stopped';
+      els.rfState.className = 'state-pill state-warn';
+      rfStatus.textContent = 'RF sensor stopped';
+      return;
+    }
     latestRfSample = status.rfSample || null;
     latestDeviceRfSample = status.deviceRfSample || null;
     rfSensorConnected = Boolean(status.adapterDetected || status.deviceRfSample || latestRfSample);
