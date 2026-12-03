@@ -147,7 +147,7 @@ const server = http.createServer((req, res) => {
           rssi_dbm: rssiDbm,
           rf_probability: rfProbability,
           channel: Number.isFinite(Number(sample.channel)) ? Number(sample.channel) : null,
-          source: String(sample.source || 'TL-WN722N'),
+          source: String(sample.source || 'RF sensor'),
         };
         res.writeHead(202, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         res.end(JSON.stringify({ accepted: true, sample: latestRfSample }));

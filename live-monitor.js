@@ -233,6 +233,7 @@ async function startMonitoring() {
   processor.connect(context.destination);
 
   active = true;
+  document.body.classList.add('monitor-live');
   els.status.className = 'status status-live';
   els.status.innerHTML = '<span></span><strong>Live</strong>';
   els.sampleRate.textContent = '22050 Hz';
@@ -251,6 +252,7 @@ async function startMonitoring() {
 
 function stopMonitoring() {
   active = false;
+  document.body.classList.remove('monitor-live');
   if (processor) { processor.disconnect(); processor.onaudioprocess = null; }
   if (source) { source.disconnect(); source.mediaStream.getTracks().forEach(track => track.stop()); }
   if (context) context.close();
@@ -266,7 +268,7 @@ function stopMonitoring() {
   els.rfFrequency.innerHTML = '--<small> MHz</small>';
   els.rfRssi.innerHTML = '--<small> dBm</small>';
   els.rfChannel.textContent = '--';
-  els.rfProbability.textContent = '--%';
+  els.rfProbability.textContent = '0%';
   els.rfMeter.style.width = '0%';
   els.rfState.innerHTML = '<i></i>Stopped';
   els.rfState.className = 'state-pill state-warn';
@@ -296,7 +298,7 @@ function connectRfTelemetry() {
       els.rfFrequency.innerHTML = '--<small> MHz</small>';
       els.rfRssi.innerHTML = '--<small> dBm</small>';
       els.rfChannel.textContent = '--';
-      els.rfProbability.textContent = '--%';
+      els.rfProbability.textContent = '0%';
       els.rfMeter.style.width = '0%';
       els.rfState.innerHTML = '<i></i>Stopped';
       els.rfState.className = 'state-pill state-warn';
@@ -336,7 +338,7 @@ function connectRfTelemetry() {
       els.rfChannel.textContent = interfaceData?.channel ?? '--';
     }
     const rfScore = latestRfSample && hasFreshRfSample() ? latestRfSample.rf_probability : null;
-    els.rfProbability.textContent = rfScore == null ? '--%' : `${Math.round(rfScore * 100)}%`;
+    els.rfProbability.textContent = rfScore == null ? '0%' : `${Math.round(rfScore * 100)}%`;
     els.rfMeter.style.width = rfScore == null ? '0%' : `${Math.round(rfScore * 100)}%`;
     const rfLive = Boolean(selectedRf || status.adapterDetected || interfaceData);
     els.rfState.innerHTML = `<i></i>${latestRfSample ? 'Live' : rfLive ? 'Connected' : 'Waiting'}`;
