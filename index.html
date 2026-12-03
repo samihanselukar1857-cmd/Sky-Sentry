@@ -3,56 +3,47 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SkySentry Live Monitor</title>
+  <meta name="theme-color" content="#0b1424">
+  <title>SkySentry · Live Monitor</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <main>
     <header class="topbar">
-      <div>
-        <p class="eyebrow">ACOUSTIC WATCH</p>
-        <h1>SkySentry</h1>
-      </div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">S</span><div><p class="eyebrow">LIVE SENSOR MONITOR</p><h1>SkySentry</h1></div></div>
       <div id="systemStatus" class="status status-offline"><span></span><strong>Offline</strong></div>
     </header>
 
-    <section class="monitor" aria-label="Live drone probability">
-      <div class="gauge" id="gauge">
-        <div class="gauge-ring"><div class="gauge-center">
-          <span id="probability">--%</span>
-          <small>DRONE PROBABILITY</small>
-        </div></div>
-      </div>
-      <div class="result">
-        <p class="label">DRONE DETECTED?</p>
-        <h2 id="resultText">Waiting for sensors</h2>
-        <p id="resultDetail">Connect both the microphone and RF sensor to produce a final answer.</p>
-        <button id="toggleButton" type="button"><span id="buttonIcon">▶</span><span id="buttonText">Start monitoring</span></button>
-      </div>
-    </section>
-
-    <section class="grid">
-      <article>
-        <div class="card-heading"><h3>Signal</h3><span id="sampleRate">-- Hz</span></div>
-        <canvas id="waveform" width="600" height="150" aria-label="Live microphone waveform"></canvas>
-        <div class="metrics">
-          <div><span>RMS</span><strong id="rms">--</strong></div>
-          <div><span>ZCR</span><strong id="zcr">--</strong></div>
-          <div><span>Windows</span><strong id="windows">0</strong></div>
-        </div>
+    <section class="sensor-panels" aria-label="Live sensor checks">
+      <article class="sensor-card acoustic-card">
+        <div class="panel-top"><div><p class="panel-kicker">01 / SOUND</p><h2>Acoustic signal</h2></div><span id="acousticState" class="state-pill"><i></i> Waiting</span></div>
+        <p class="panel-copy">Live microphone activity and acoustic model score</p>
+        <div class="wave-wrap"><canvas id="waveform" width="720" height="180" aria-label="Live microphone waveform"></canvas><div class="wave-label">LIVE WAVEFORM <span id="sampleRate">-- Hz</span></div></div>
+        <div class="reading-row"><div class="reading-main"><strong id="acousticProbability">--%</strong><span>Acoustic score</span></div><div class="reading"><span>RMS</span><strong id="rms">--</strong></div><div class="reading"><span>ZCR</span><strong id="zcr">--</strong></div><div class="reading"><span>Windows</span><strong id="windows">0</strong></div></div>
+        <div class="meter"><span id="acousticMeter"></span></div>
       </article>
 
-      <article>
-        <div class="card-heading"><h3>Recent detections</h3><span id="alertsCount">0 alerts</span></div>
-        <div id="eventList" class="events"><p class="empty">No windows analyzed yet.</p></div>
+      <article class="sensor-card rf-card">
+        <div class="panel-top"><div><p class="panel-kicker">02 / RADIO</p><h2>RF signal</h2></div><span id="rfState" class="state-pill"><i></i> Waiting</span></div>
+        <p class="panel-copy">Frequency and signal strength from the connected radio source</p>
+        <div class="rf-visual" aria-hidden="true"><div class="rf-orbit orbit-one"></div><div class="rf-orbit orbit-two"></div><div class="rf-core"><span>RF</span></div><div class="rf-sweep"></div></div>
+        <div class="rf-readings"><div class="rf-reading"><span>Frequency</span><strong id="rfFrequency">--<small> MHz</small></strong></div><div class="rf-reading"><span>Signal strength</span><strong id="rfRssi">--<small> dBm</small></strong></div><div class="rf-reading"><span>Channel</span><strong id="rfChannel">--</strong></div></div>
+        <div class="rf-score-row"><span>RF bridge score</span><strong id="rfProbability">--%</strong></div><div class="meter rf-meter"><span id="rfMeter"></span></div>
+        <p id="rfStatus" class="sensor-note">Waiting for live radio readings</p>
       </article>
     </section>
 
-    <section class="sensor-strip">
-      <div><span class="sensor-dot sensor-active"></span><strong>Microphone</strong><small id="micStatus">Not connected</small></div>
-      <div><span class="sensor-dot"></span><strong>RF / Frequency Sensor</strong><small id="rfStatus">RF adapter not connected</small></div>
-      <div><span class="sensor-dot sensor-active"></span><strong>Baseline model</strong><small>Logistic regression · 22050 Hz</small></div>
+    <section class="prediction-card" aria-label="Drone prediction">
+      <div class="prediction-copy"><p class="panel-kicker">LIVE ASSESSMENT</p><h2>Drone activity</h2><p id="resultText" class="prediction-result">Ready to monitor</p><p id="resultDetail" class="prediction-detail">Start monitoring to see the latest assessment.</p><button id="toggleButton" type="button"><span id="buttonIcon">▶</span><span id="buttonText">Start monitoring</span></button></div>
+      <div class="prediction-score"><div class="gauge-ring"><div class="gauge-center"><span id="probability">--%</span><small>ACTIVITY SCORE</small></div></div><span id="scoreCaption" class="score-caption">Activity assessment</span></div>
     </section>
+
+    <section class="history-card">
+      <div class="history-heading"><div><p class="panel-kicker">SESSION</p><h2>Recent assessments</h2></div><span id="alertsCount" class="alert-count">0 alerts</span></div>
+      <div id="eventList" class="events"><p class="empty">Your monitoring history will appear here.</p></div>
+    </section>
+
+    <footer><span class="footer-dot"></span> SkySentry <span class="footer-divider">·</span> Acoustic + RF monitoring</footer>
   </main>
   <script src="live-monitor.js" type="module"></script>
 </body>

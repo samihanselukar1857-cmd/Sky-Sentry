@@ -1,14 +1,18 @@
 const MODEL_URL = '/evaluation/logistic_regression.json';
 const WINDOW_SIZE = 22050;
-const MATCH_THRESHOLD = 0.59;
 const POSITIVE_WINDOW_LIMIT = 3;
+const RF_MATCH_THRESHOLD = 0.59;
 
 const els = {
   toggle: document.querySelector('#toggleButton'), icon: document.querySelector('#buttonIcon'), buttonText: document.querySelector('#buttonText'),
   status: document.querySelector('#systemStatus'), probability: document.querySelector('#probability'), gauge: document.querySelector('.gauge-ring'),
   resultText: document.querySelector('#resultText'), resultDetail: document.querySelector('#resultDetail'), sampleRate: document.querySelector('#sampleRate'),
   rms: document.querySelector('#rms'), zcr: document.querySelector('#zcr'), windows: document.querySelector('#windows'), alerts: document.querySelector('#alertsCount'),
-  eventList: document.querySelector('#eventList'), micStatus: document.querySelector('#micStatus'), canvas: document.querySelector('#waveform'),
+  eventList: document.querySelector('#eventList'), canvas: document.querySelector('#waveform'), scoreCaption: document.querySelector('#scoreCaption'),
+  acousticProbability: document.querySelector('#acousticProbability'), acousticMeter: document.querySelector('#acousticMeter'),
+  acousticState: document.querySelector('#acousticState'), rfState: document.querySelector('#rfState'),
+  rfFrequency: document.querySelector('#rfFrequency'), rfRssi: document.querySelector('#rfRssi'), rfChannel: document.querySelector('#rfChannel'),
+  rfProbability: document.querySelector('#rfProbability'), rfMeter: document.querySelector('#rfMeter'),
 };
 
 let model;
@@ -36,7 +40,7 @@ fetch(MODEL_URL).then(r => {
   return r.json();
 }).then(saved => {
   model = saved;
-  els.resultDetail.textContent = 'Baseline loaded. Connect both sensors before a drone answer can be produced.';
+  els.resultDetail.textContent = 'Sensor panels are ready. Start monitoring for a live assessment.';
 }).catch(error => {
   els.resultDetail.textContent = error.message;
 });
@@ -124,12 +128,7 @@ function analyzeWindow(samples) {
   const rfFresh = rfSensorConnected && rfAgeMs >= 0 && rfAgeMs <= 5000;
   const rfProbability = rfFresh ? latestRfSample.rf_probability : null;
 
-  let combinedProbability = rfFresh ? Math.sqrt(acousticProbability * rfProbability) : 0;
-  let matchMode = 'Sensor data incomplete';
-  if (rfFresh) {
-    matchMode = 'Acoustic + RF';
-  }
-
+  const combinedProbability = rfFresh ? Math.sqrt(acousticProbability * rfProbability) : null;
   recentAcousticPredictions.push(acousticProbability >= model.threshold);
   recentAcousticPredictions = recentAcousticPredictions.slice(-POSITIVE_WINDOW_LIMIT);
   const positiveWindows = recentAcousticPredictions.filter(Boolean).length;
@@ -137,41 +136,38 @@ function analyzeWindow(samples) {
 
   const matchesBaseline = usableWindow && temporalConsensus;
   const matchesCombined = rfFresh
-    ? matchesBaseline && rfProbability >= 0.59
-    : matchesBaseline;
+    && matchesBaseline
+    && rfProbability >= RF_MATCH_THRESHOLD;
   const now = new Date();
 
   els.windows.textContent = String(windowCount);
   els.rms.textContent = features[0].toFixed(4);
   els.zcr.textContent = features[4].toFixed(4);
-  els.probability.textContent = `${Math.round(combinedProbability * 100)}%`;
-  els.gauge.style.setProperty('--probability', `${combinedProbability * 360}deg`);
+  els.acousticProbability.textContent = `${Math.round(acousticProbability * 100)}%`;
+  els.acousticMeter.style.width = `${Math.round(acousticProbability * 100)}%`;
+  els.acousticState.innerHTML = `<i></i>${usableWindow ? 'Analyzing' : 'Low activity'}`;
+  els.acousticState.className = `state-pill ${usableWindow ? 'state-live' : ''}`;
+  els.scoreCaption.textContent = rfFresh ? 'Combined sensor assessment' : 'Awaiting live RF reading';
+  els.probability.textContent = combinedProbability === null ? '--%' : `${Math.round(combinedProbability * 100)}%`;
+  els.gauge.style.setProperty('--probability', `${(combinedProbability || 0) * 360}deg`);
 
   if (!active) {
     els.resultText.textContent = 'No — monitoring stopped';
-    els.resultDetail.textContent = 'Connect and start the microphone, then enable RF capture.';
+    els.resultDetail.textContent = 'Monitoring is paused. Start a new session when ready.';
     els.resultText.className = 'background';
-  } else if (!rfFresh) {
-    els.resultText.textContent = 'No — calibrated RF required';
-    els.resultDetail.textContent = latestDeviceRfSample
-      ? `Microphone is active and the fallback adapter sees ${latestDeviceRfSample.frequency_mhz} MHz on channel ${latestDeviceRfSample.channel}. A calibrated RF drone probability is still required.`
-      : 'Microphone is active, but no RF frequency sensor is available.';
-    els.resultText.className = 'match';
-  } else if (matchesCombined) {
+  } else if (rfFresh && matchesCombined) {
     alertCount++;
     els.alerts.textContent = `${alertCount} alert${alertCount === 1 ? '' : 's'}`;
-    els.resultText.textContent = 'Yes — drone detected';
+    els.resultText.textContent = 'Drone activity detected';
     els.resultDetail.textContent = rfFresh
-      ? `Acoustic ${Math.round(acousticProbability * 100)}%, RF ${Math.round(rfProbability * 100)}%. Both fresh evidence streams crossed their thresholds.`
-      : `Acoustic probability crossed the saved ${model.threshold.toFixed(2)} threshold. No fresh RF evidence is available.`;
+      ? `Activity indicated by both signal checks · Acoustic ${Math.round(acousticProbability * 100)}% · RF ${Math.round(rfProbability * 100)}%.`
+      : `Activity indicated by the acoustic check · ${Math.round(acousticProbability * 100)}%.`;
     els.resultText.className = 'match';
   } else {
-    els.resultText.textContent = 'No — drone not detected';
+    els.resultText.textContent = 'No drone detected';
     els.resultDetail.textContent = rfFresh
-      ? !usableWindow
-        ? 'Window rejected as silence, clipping, or out-of-corpus audio. No drone answer was produced.'
-        : `Combined check did not pass. Acoustic ${Math.round(acousticProbability * 100)}%; RF ${Math.round(rfProbability * 100)}%.`
-      : `The live acoustic window remained below the saved ${model.threshold.toFixed(2)} threshold. ${matchMode}.`;
+      ? `No drone activity indicated · Acoustic ${Math.round(acousticProbability * 100)}% · RF ${Math.round(rfProbability * 100)}%.`
+      : 'No drone activity detected in this assessment.';
     els.resultText.className = 'background';
   }
 
@@ -185,8 +181,8 @@ function renderEvents() {
   els.eventList.innerHTML = events.map(event => `
     <div class="event">
       <small>${event.time}</small>
-      <strong class="${event.matchesBaseline ? 'alert' : ''}">${event.matchesBaseline ? 'Yes — drone' : 'No — background'}</strong>
-      <span class="prob">${Math.round(event.probability * 100)}%</span>
+      <strong class="${event.matchesBaseline ? 'alert' : ''}">${event.matchesBaseline ? 'Drone activity indicated' : 'No drone detected'}</strong>
+      <span class="prob">${event.probability === null ? '--' : `${Math.round(event.probability * 100)}%`}</span>
     </div>`).join('');
 }
 
@@ -238,16 +234,17 @@ async function startMonitoring() {
   active = true;
   els.status.className = 'status status-live';
   els.status.innerHTML = '<span></span><strong>Live</strong>';
-  els.micStatus.textContent = 'Connected · 22050 Hz';
   els.sampleRate.textContent = '22050 Hz';
   els.icon.textContent = '■';
   els.buttonText.textContent = 'Stop monitoring';
   const rfFresh = hasFreshRfSample();
-  els.resultText.textContent = rfFresh ? 'Analyzing all sensors' : 'No — RF sensor required';
+  els.resultText.textContent = 'Monitoring in progress';
   els.resultText.className = '';
+  els.acousticState.innerHTML = '<i></i> Listening';
+  els.acousticState.className = 'state-pill state-live';
   els.resultDetail.textContent = rfFresh
-    ? 'Analyzing acoustic and RF evidence together.'
-    : 'Connect the TL-WN722N and start its capture bridge before a drone answer can be produced.';
+    ? 'Acoustic and RF checks are updating live.'
+    : 'Acoustic check is updating live.';
   drawWaveform(analyser);
 }
 
@@ -260,12 +257,11 @@ function stopMonitoring() {
   buffer = new Float32Array();
   els.status.className = 'status status-offline';
   els.status.innerHTML = '<span></span><strong>Offline</strong>';
-  els.micStatus.textContent = 'Not connected';
   els.icon.textContent = '▶';
   els.buttonText.textContent = 'Start monitoring';
   els.resultText.textContent = 'Monitoring stopped';
   els.resultText.className = '';
-  els.resultDetail.textContent = 'Start again to analyze live microphone audio.';
+  els.resultDetail.textContent = 'Monitoring session ended.';
 }
 
 els.toggle.addEventListener('click', async () => {
@@ -309,6 +305,26 @@ function connectRfTelemetry() {
     } else {
       rfStatus.textContent = 'TL-WN722N not detected';
     }
+    const selectedRf = latestRfSample || latestDeviceRfSample;
+    if (selectedRf) {
+      els.rfFrequency.innerHTML = `${Number(selectedRf.frequency_mhz).toFixed(1)}<small> MHz</small>`;
+      els.rfRssi.innerHTML = `${selectedRf.rssi_dbm ?? '--'}<small> dBm</small>`;
+      els.rfChannel.textContent = selectedRf.channel ?? '--';
+    } else {
+      els.rfFrequency.innerHTML = `--<small> MHz</small>`;
+      els.rfRssi.innerHTML = `${interfaceData?.rssiDbm ?? '--'}<small> dBm</small>`;
+      els.rfChannel.textContent = interfaceData?.channel ?? '--';
+    }
+    const rfScore = latestRfSample && hasFreshRfSample() ? latestRfSample.rf_probability : null;
+    els.rfProbability.textContent = rfScore == null ? '--%' : `${Math.round(rfScore * 100)}%`;
+    els.rfMeter.style.width = rfScore == null ? '0%' : `${Math.round(rfScore * 100)}%`;
+    const rfLive = Boolean(selectedRf || status.adapterDetected || interfaceData);
+    els.rfState.innerHTML = `<i></i>${latestRfSample ? 'Live' : rfLive ? 'Connected' : 'Waiting'}`;
+    els.rfState.className = `state-pill ${rfLive ? 'state-live' : 'state-warn'}`;
+    if (latestRfSample) rfStatus.textContent = `${latestRfSample.source || 'RF source'} · updated just now`;
+    else if (latestDeviceRfSample) rfStatus.textContent = `Radio activity · ${latestDeviceRfSample.frequency_mhz} MHz · channel ${latestDeviceRfSample.channel}`;
+    else if (interfaceData) rfStatus.textContent = `${interfaceData.ssid || 'Wi-Fi'} · ${interfaceData.signalPercent ?? '--'}% link signal`;
+    else rfStatus.textContent = 'No live radio reading';
   };
 
   source.onerror = () => {
