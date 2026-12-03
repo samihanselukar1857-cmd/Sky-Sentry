@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SkySentry Live Monitor</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">ACOUSTIC WATCH</p>
+        <h1>SkySentry</h1>
+      </div>
+      <div id="systemStatus" class="status status-offline"><span></span><strong>Offline</strong></div>
+    </header>
+
+    <section class="monitor" aria-label="Live drone probability">
+      <div class="gauge" id="gauge">
+        <div class="gauge-ring"><div class="gauge-center">
+          <span id="probability">--%</span>
+          <small>DRONE PROBABILITY</small>
+        </div></div>
+      </div>
+      <div class="result">
+        <p class="label">DRONE DETECTED?</p>
+        <h2 id="resultText">Waiting for sensors</h2>
+        <p id="resultDetail">Connect both the microphone and RF sensor to produce a final answer.</p>
+        <button id="toggleButton" type="button"><span id="buttonIcon">▶</span><span id="buttonText">Start monitoring</span></button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article>
+        <div class="card-heading"><h3>Signal</h3><span id="sampleRate">-- Hz</span></div>
+        <canvas id="waveform" width="600" height="150" aria-label="Live microphone waveform"></canvas>
+        <div class="metrics">
+          <div><span>RMS</span><strong id="rms">--</strong></div>
+          <div><span>ZCR</span><strong id="zcr">--</strong></div>
+          <div><span>Windows</span><strong id="windows">0</strong></div>
+        </div>
+      </article>
+
+      <article>
+        <div class="card-heading"><h3>Recent detections</h3><span id="alertsCount">0 alerts</span></div>
+        <div id="eventList" class="events"><p class="empty">No windows analyzed yet.</p></div>
+      </article>
+    </section>
+
+    <section class="sensor-strip">
+      <div><span class="sensor-dot sensor-active"></span><strong>Microphone</strong><small id="micStatus">Not connected</small></div>
+      <div><span class="sensor-dot"></span><strong>TP-Link TL-WN722N</strong><small id="rfStatus">RF adapter not connected</small></div>
+      <div><span class="sensor-dot sensor-active"></span><strong>Baseline model</strong><small>Logistic regression · 22050 Hz</small></div>
+    </section>
+  </main>
+  <script src="live-monitor.js" type="module"></script>
+</body>
+</html>
